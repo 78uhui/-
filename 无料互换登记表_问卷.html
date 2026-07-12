@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 无料互换登记表</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .form-body { padding: 30px; }
+        .form-group {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 15px;
+        }
+        .form-group label .required { color: #e74c3c; }
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102,126,234,0.1);
+        }
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .item-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .item-card:hover { border-color: #667eea; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102,126,234,0.2); }
+        .item-card.selected { border-color: #667eea; background: #f0f2ff; }
+        .item-card.sold-out { opacity: 0.5; pointer-events: none; background: #f5f5f5; }
+        .item-card.sold-out::after {
+            content: "已售罄";
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(231, 76, 60, 0.9);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .item-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #eee;
+        }
+        .item-name { font-weight: bold; color: #333; font-size: 14px; margin-bottom: 5px; }
+        .item-stock { font-size: 12px; color: #666; }
+        .item-stock.low { color: #e74c3c; font-weight: bold; }
+        .item-stock.out { color: #e74c3c; }
+        .qty-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .qty-selector button {
+            width: 30px; height: 30px;
+            border: none;
+            background: #667eea;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .qty-selector button:disabled { background: #ccc; cursor: not-allowed; }
+        .qty-selector input {
+            width: 50px;
+            text-align: center;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 5px;
+        }
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(102,126,234,0.4); }
+        .submit-btn:disabled { background: #ccc; cursor: not-allowed; transform: none; }
+        .selected-items { margin-top: 20px; padding: 15px; background: #e8f5e9; border-radius: 8px; display: none; }
+        .selected-items.show { display: block; }
+        .selected-items h4 { color: #2e7d32; margin-bottom: 10px; }
+        .selected-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #a5d6a7; }
+        .notice {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+            font-size: 13px;
+            color: #e65100;
+        }
+        .notice strong { display: block; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎨 无料互换登记表</h1>
+            <p>请填写您的信息并选择想要互换的制品 · 余量实时更新</p>
+        </div>
+
+        <div class="form-body">
+            <div class="notice">
+                <strong>📋 填写须知</strong>
+                1. 请准确填写您的昵称，方便现场核对分发<br>
+                2. 图片预览仅供参考，以实物为准<br>
+                3. 余量实时更新，标红为库存紧张，灰色为已售罄
+            </div>
+
+            <!-- 基本信息 -->
+            <div class="form-group">
+                <label>您的昵称 <span class="required">*</span></label>
+                <input type="text" id="nickname" placeholder="请输入您的昵称（如：微博ID/圈名）" required>
+            </div>
+
+            <div class="form-group">
+                <label>联系方式（选填）</label>
+                <input type="text" id="contact" placeholder="如：微博@xxx / QQ:xxx / 微信">
+            </div>
+
+            <div class="form-group">
+                <label>备注（选填）</label>
+                <textarea id="remark" rows="2" placeholder="有什么想对摊主说的..."></textarea>
+            </div>
+
+            <!-- 制品选择 -->
+            <div class="form-group">
+                <label>选择您想互换的制品 <span class="required">*</span></label>
+                <p style="font-size: 13px; color: #666; margin-bottom: 10px;">点击图片选择，再次点击取消，可调整数量</p>
+
+                <div class="items-grid" id="itemsGrid">
+                    <!-- 制品卡片由JS动态生成 -->
+                </div>
+            </div>
+
+            <!-- 已选清单 -->
+            <div class="selected-items" id="selectedItems">
+                <h4>✅ 已选清单</h4>
+                <div id="selectedList"></div>
+            </div>
+
+            <button class="submit-btn" id="submitBtn" onclick="submitForm()">提交登记</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== 制品数据配置（活动前请修改此处）=====
+        const items = [
+            { id: "A001", name: "角色A钥匙扣", category: "亚克力", img: "https://via.placeholder.com/200x120/667eea/ffffff?text=A001", stock: 30, maxPerPerson: 2 },
+            { id: "A002", name: "角色B立牌", category: "亚克力", img: "https://via.placeholder.com/200x120/764ba2/ffffff?text=A002", stock: 15, maxPerPerson: 1 },
+            { id: "B001", name: "全员明信片", category: "纸制品", img: "https://via.placeholder.com/200x120/f093fb/ffffff?text=B001", stock: 50, maxPerPerson: 5 },
+            { id: "B002", name: "角色C拍立得", category: "纸制品", img: "https://via.placeholder.com/200x120/4facfe/ffffff?text=B002", stock: 40, maxPerPerson: 3 },
+            { id: "C001", name: "角色D吧唧", category: "徽章", img: "https://via.placeholder.com/200x120/43e97b/ffffff?text=C001", stock: 25, maxPerPerson: 2 },
+            { id: "C002", name: "角色E吧唧", category: "徽章", img: "https://via.placeholder.com/200x120/feca57/ffffff?text=C002", stock: 20, maxPerPerson: 2 },
+            { id: "D001", name: "角色F贴纸包", category: "纸制品", img: "https://via.placeholder.com/200x120/ff6b6b/ffffff?text=D001", stock: 60, maxPerPerson: 3 },
+            { id: "E001", name: "角色G色纸", category: "纸制品", img: "https://via.placeholder.com/200x120/48dbfb/ffffff?text=E001", stock: 10, maxPerPerson: 1 },
+        ];
+
+        // 用户选择状态
+        const selections = {};
+
+        // 初始化渲染
+        function renderItems() {
+            const grid = document.getElementById('itemsGrid');
+            grid.innerHTML = '';
+
+            items.forEach(item => {
+                const isSoldOut = item.stock <= 0;
+                const isLow = item.stock > 0 && item.stock <= 5;
+                const isSelected = selections[item.id] && selections[item.id] > 0;
+                const qty = selections[item.id] || 0;
+
+                const card = document.createElement('div');
+                card.className = `item-card ${isSoldOut ? 'sold-out' : ''} ${isSelected ? 'selected' : ''}`;
+                card.onclick = () => !isSoldOut && toggleItem(item.id);
+
+                card.innerHTML = `
+                    <img src="${item.img}" class="item-img" alt="${item.name}" onerror="this.src='https://via.placeholder.com/200x120/cccccc/666666?text=暂无图片'">
+                    <div class="item-name">${item.id} · ${item.name}</div>
+                    <div class="item-stock ${isSoldOut ? 'out' : isLow ? 'low' : ''}">
+                        ${isSoldOut ? '❌ 已售罄' : isLow ? `⚠️ 仅剩 ${item.stock} 个` : `📦 余量 ${item.stock} 个`}
+                    </div>
+                    ${!isSoldOut ? `
+                    <div class="qty-selector" onclick="event.stopPropagation()">
+                        <button onclick="changeQty('${item.id}', -1)" ${qty <= 0 ? 'disabled' : ''}>−</button>
+                        <input type="number" id="qty-${item.id}" value="${qty}" min="0" max="${Math.min(item.stock, item.maxPerPerson)}" 
+                               onchange="setQty('${item.id}', this.value)" readonly>
+                        <button onclick="changeQty('${item.id}', 1)" ${qty >= Math.min(item.stock, item.maxPerPerson) ? 'disabled' : ''}>+</button>
+                    </div>
+                    ` : ''}
+                `;
+                grid.appendChild(card);
+            });
+
+            updateSelectedList();
+        }
+
+        function toggleItem(id) {
+            if (!selections[id] || selections[id] === 0) {
+                selections[id] = 1;
+            } else {
+                selections[id] = 0;
+            }
+            renderItems();
+        }
+
+        function changeQty(id, delta) {
+            const item = items.find(i => i.id === id);
+            const current = selections[id] || 0;
+            const newQty = current + delta;
+            const max = Math.min(item.stock, item.maxPerPerson);
+
+            if (newQty >= 0 && newQty <= max) {
+                selections[id] = newQty;
+                renderItems();
+            }
+        }
+
+        function setQty(id, val) {
+            const item = items.find(i => i.id === id);
+            const max = Math.min(item.stock, item.maxPerPerson);
+            let qty = parseInt(val) || 0;
+            qty = Math.max(0, Math.min(qty, max));
+            selections[id] = qty;
+            renderItems();
+        }
+
+        function updateSelectedList() {
+            const container = document.getElementById('selectedItems');
+            const list = document.getElementById('selectedList');
+            const selected = Object.entries(selections).filter(([_, qty]) => qty > 0);
+
+            if (selected.length === 0) {
+                container.classList.remove('show');
+                return;
+            }
+
+            container.classList.add('show');
+            list.innerHTML = selected.map(([id, qty]) => {
+                const item = items.find(i => i.id === id);
+                return `<div class="selected-item"><span>${item.name} × ${qty}</span><span>${item.id}</span></div>`;
+            }).join('');
+        }
+
+        function submitForm() {
+            const nickname = document.getElementById('nickname').value.trim();
+            const contact = document.getElementById('contact').value.trim();
+            const remark = document.getElementById('remark').value.trim();
+
+            if (!nickname) {
+                alert('请填写您的昵称！');
+                return;
+            }
+
+            const selected = Object.entries(selections).filter(([_, qty]) => qty > 0);
+            if (selected.length === 0) {
+                alert('请至少选择一件制品！');
+                return;
+            }
+
+            // 生成CSV格式的数据（可复制粘贴到Excel）
+            let csv = "昵称,联系方式,制品编号,制品名称,数量,备注\n";
+            selected.forEach(([id, qty]) => {
+                const item = items.find(i => i.id === id);
+                csv += `${nickname},${contact},${id},${item.name},${qty},${remark}\n`;
+            });
+
+            // 显示结果
+            const result = `
+✅ 登记成功！
+
+📋 您的信息：
+昵称：${nickname}
+联系方式：${contact || '未填写'}
+
+🎁 已选制品：
+${selected.map(([id, qty]) => {
+    const item = items.find(i => i.id === id);
+    return `  · ${item.name} × ${qty}（${item.id}）`;
+}).join('\n')}
+
+💾 以下CSV数据可复制粘贴到Excel「互换统计」表中：
+${csv}
+            `;
+
+            alert(result);
+            console.log('CSV数据：\n' + csv);
+        }
+
+        // 初始化
+        renderItems();
+    </script>
+</body>
+</html>
